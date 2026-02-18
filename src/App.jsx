@@ -1,50 +1,60 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import RegisterPage from "./RegisterPage";
+import { useLanguage } from "./LanguageProvider";
 import {
   detectRegion,
   initAnalytics,
   trackEvent,
   trackPageView
 } from "./analytics";
+import { LANG_OPTIONS } from "./i18n";
 import "./App.css";
 
-const IMPRESSION_KEY = "landing_impressions";
-const CLICK_KEY = "landing_download_clicks";
+function LanguageSwitcher() {
+  const { language, setLanguage } = useLanguage();
+
+  return (
+    <div className="language-switcher">
+      <div className="language-select-wrap">
+        <select
+          id="language-select"
+          className="language-select"
+          value={language}
+          onChange={(event) => setLanguage(event.target.value)}
+          aria-label="Language switcher"
+        >
+          {LANG_OPTIONS.map((option) => (
+            <option key={option.code} value={option.code}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
 
 function LandingPage() {
   const navigate = useNavigate();
   const region = useMemo(() => detectRegion(), []);
-  const [impressions, setImpressions] = useState(0);
-  const [downloadClicks, setDownloadClicks] = useState(0);
+  const { t } = useLanguage();
 
   useEffect(() => {
     initAnalytics(region);
 
-    const nextImpressions = Number(localStorage.getItem(IMPRESSION_KEY) || 0) + 1;
-    const totalClicks = Number(localStorage.getItem(CLICK_KEY) || 0);
-
-    localStorage.setItem(IMPRESSION_KEY, String(nextImpressions));
-    setImpressions(nextImpressions);
-    setDownloadClicks(totalClicks);
-
-    trackPageView(region, "/");
     trackEvent(region, "landing_impression", {
       category: "landing",
       label: "open",
-      value: nextImpressions
+      value: 1
     });
   }, [region]);
 
   const handleDownloadClick = () => {
-    const nextClicks = downloadClicks + 1;
-    localStorage.setItem(CLICK_KEY, String(nextClicks));
-    setDownloadClicks(nextClicks);
-
     trackEvent(region, "download_click", {
       category: "landing",
       label: "floating_button",
-      value: nextClicks
+      value: 1
     });
 
     navigate("/register");
@@ -52,30 +62,55 @@ function LandingPage() {
 
   return (
     <main className="landing-page">
-      <section className="hero-card">
-        <p className="tag">PRE-LAUNCH</p>
-        <h1>你的 App 预下载登记页</h1>
-        <p className="subtitle">
-          先收集真实下载意向，再决定正式投放预算。点击下载会进入手机号登记页，方便后续灰度通知。
-        </p>
-        <div className="metrics">
-          <div>
-            <span>页面打开次数</span>
-            <strong>{impressions}</strong>
+      <div className="ambient ambient-left" />
+      <div className="ambient ambient-right" />
+
+      <section className="hero-shell">
+        <div className="hero-grid">
+          <div className="hero-copy">
+            <p className="eyebrow">{t("eyebrow")}</p>
+            <h1>{t("heroTitle")}</h1>
+            <p className="subtitle">{t("heroSubtitle")}</p>
+
+            <div className="hero-actions">
+              <button className="hero-cta" onClick={handleDownloadClick}>
+                {t("heroCta")}
+              </button>
+            </div>
           </div>
-          <div>
-            <span>下载按钮点击</span>
-            <strong>{downloadClicks}</strong>
+
+          <div className="hero-visual">
+            <img src="/images/ai-hero-main.svg" alt={t("heroMainAlt")} loading="eager" />
           </div>
-          <div>
-            <span>当前埋点</span>
-            <strong>{region === "cn" ? "百度统计" : "Google Analytics"}</strong>
-          </div>
+        </div>
+
+        <div className="image-strip">
+          <figure>
+            <img src="/images/ai-mobile-ui.svg" alt={t("heroMobileAlt")} loading="lazy" />
+          </figure>
+          <figure>
+            <img src="/images/ai-workflow.svg" alt={t("heroWorkflowAlt")} loading="lazy" />
+          </figure>
         </div>
       </section>
 
+      <section className="feature-grid">
+        <article>
+          <h3>{t("feature1Title")}</h3>
+          <p>{t("feature1Desc")}</p>
+        </article>
+        <article>
+          <h3>{t("feature2Title")}</h3>
+          <p>{t("feature2Desc")}</p>
+        </article>
+        <article>
+          <h3>{t("feature3Title")}</h3>
+          <p>{t("feature3Desc")}</p>
+        </article>
+      </section>
+
       <button className="floating-download" onClick={handleDownloadClick}>
-        立即下载（登记手机号）
+        {t("floatingCta")}
       </button>
     </main>
   );
@@ -95,6 +130,7 @@ function RouteTracker() {
 export default function App() {
   return (
     <>
+      <LanguageSwitcher />
       <RouteTracker />
       <Routes>
         <Route path="/" element={<LandingPage />} />
