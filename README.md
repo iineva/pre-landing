@@ -25,3 +25,18 @@ npm run dev
 
 - 时区为 `Asia/Shanghai` 或语言为 `zh-CN`：使用百度统计
 - 其他情况：使用 Google Analytics
+
+## GitHub Actions 自动部署到阿里云 OSS
+
+项目根目录已提供 `.github/workflows/deploy-oss.yml`，当 `main` 分支有新提交时会自动：
+
+- 安装依赖并构建 `dist/`
+- 使用 `ossutil` 同步到 OSS（包含 `--delete`，会删除 OSS 中多余文件）
+
+请在 GitHub 仓库 `Settings > Secrets and variables > Actions` 中添加以下 Repository secrets：
+
+- `OSS_BUCKET`：Bucket 名称（不带 `oss://`）
+- `OSS_ENDPOINT`：OSS Endpoint，例如 `oss-cn-hangzhou.aliyuncs.com`
+- `OSS_ACCESS_KEY_ID`
+- `OSS_ACCESS_KEY_SECRET`
+- `OSS_PATH`：可选，部署到 Bucket 的子目录，例如 `landing/prod`
